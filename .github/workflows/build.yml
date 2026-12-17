@@ -1,0 +1,26 @@
+name: Build Hey Claude
+on:
+  workflow_dispatch:
+  push:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: serifdrms/hey-claude-android
+          ref: f7a0c1a121eb6c34c2995aeebd4b6fa55ec80f5f
+          path: app-src
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - run: cd app-src && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app-src/app/build/outputs/apk/debug/app-debug.apk HeyClaude.apk
+          gh release create "build-${{ github.run_number }}" HeyClaude.apk -R "${{ github.repository }}" --target "${{ github.sha }}" --title "Hey Claude" --notes "Tap HeyClaude.apk to download."
